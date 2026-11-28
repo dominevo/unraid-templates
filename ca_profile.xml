@@ -6,8 +6,8 @@
   public distribution repo, alongside the templates/ directory.
 -->
 <CommunityApplications>
-  <Profile>CamStack — self-hosted camera management. A hub plus optional worker agents: ONVIF/RTSP/Reolink/Hikvision device providers, WebRTC and RTSP restreaming, recording, and a motion + ML detection pipeline that can run on an Intel iGPU, an Intel NPU or a Coral Edge TPU. Install the hub once, then add an agent on any other machine whose hardware you want to put to work.</Profile>
-  <Icon>https://camstack-docs.zentik.app/icon.png</Icon>
-  <WebPage>https://camstack-docs.zentik.app/docs/get-started</WebPage>
-  <Forum>https://github.com/camstack/unraid-templates/issues</Forum>
+  <Profile>Dominevo — self-hosted camera management. A hub plus optional worker agents: ONVIF/RTSP/Reolink/Hikvision device providers, WebRTC and RTSP restreaming, recording, and a motion + ML detection pipeline that can run on an Intel iGPU, an Intel NPU or a Coral Edge TPU. Install the hub once, then add an agent on any other machine whose hardware you want to put to work.</Profile>
+  <Icon>https://raw.githubusercontent.com/dominevo/unraid-templates/main/icon.png</Icon>
+  <WebPage>https://docs.dominevo.app/docs/get-started</WebPage>
+  <Forum>https://github.com/dominevo/unraid-templates/issues</Forum>
 </CommunityApplications>
