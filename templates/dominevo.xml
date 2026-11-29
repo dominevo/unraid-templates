@@ -5,8 +5,8 @@
 
   Dominevo hub — the always-on node. One per cluster.
 
-  The image serves both roles; CAMSTACK_ROLE selects which. See
-  camstack-agent.xml for a worker node.
+  The image serves both roles; DOMINEVO_ROLE selects which. See
+  dominevo-agent.xml for a worker node.
 
   Network: keep br0 (a dedicated container IP) or host. mDNS announcement of
   the hub (UDP 5353 multicast) does not reach the LAN from Docker bridge mode;
@@ -15,7 +15,7 @@
   One host path MUST be mapped or a container re-create loses state:
     /data    installed addons, ML models, TLS, logs and the SQLite database
 
-  Image: ghcr.io/camstack/camstack:intel-latest
+  Image: ghcr.io/dominevo/dominevo:intel-latest
 
   Required runtime flags, shown without their leading dashes because an XML
   comment cannot contain a double hyphen. Full form in ExtraParams below.
@@ -29,8 +29,8 @@
 -->
 <Container version="2">
   <Name>Dominevo</Name>
-  <Repository>ghcr.io/camstack/camstack:intel-latest</Repository>
-  <Registry>https://github.com/orgs/camstack/packages/container/package/camstack</Registry>
+  <Repository>ghcr.io/dominevo/dominevo:intel-latest</Repository>
+  <Registry>https://github.com/orgs/dominevo/packages/container/package/dominevo</Registry>
   <Network>br0</Network>
   <MyIP/>
   <Shell>sh</Shell>
@@ -43,7 +43,7 @@
   <Overview>Dominevo is a self-hosted camera-management hub. ONVIF/RTSP/Reolink/Hikvision device providers, a WebRTC and RTSP restream broker, recording, and a motion + ML detection pipeline, all as addons over a typed RPC layer. Run this once; add a Dominevo Agent on any other machine whose GPU/NPU you want to put to work. The admin UI is HTTPS on port 4443 with a self-signed certificate by default. Map /data. The first sign-in is admin / changeme and asks you for a new password. No password, token or key goes in this template. Agents are paired from the admin UI (Cluster → Nodes → Agents found on the network); there is no cluster secret.</Overview>
   <Category>HomeAutomation: Tools: Other:</Category>
   <WebUI>https://[IP]:[PORT:4443]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/dominevo/unraid-templates/main/templates/camstack.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/dominevo/unraid-templates/main/templates/dominevo.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/dominevo/unraid-templates/main/icon.png</Icon>
   <ExtraParams>--device-cgroup-rule=&apos;c 189:* rmw&apos; --pids-limit=8192 --sysctl net.ipv6.conf.default.accept_ra_rt_info_max_plen=64</ExtraParams>
   <PostArgs/>
@@ -59,9 +59,9 @@
   <Config Name="RTSP restream" Target="8554" Default="8554" Mode="tcp" Description="RTSP restream served on demand by the stream broker." Type="Port" Display="advanced" Required="false" Mask="false">8554</Config>
 
   <!-- Storage -->
-  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/camstack" Mode="rw" Description="Installed addons, ML models, TLS certificates, logs and the runtime SQLite database. Losing this loses the install." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/camstack</Config>
-  <Config Name="Backups" Target="/backups" Default="/mnt/user/appdata/camstack-backups" Mode="rw" Description="Backup archives. Seeds here by default (CAMSTACK_BACKUP_ROOT=/backups) so archives live on their own mount instead of filling the /data cache. Point it at a roomy share; repoint the Backups storage location in the UI to override." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/camstack-backups</Config>
-  <Config Name="Recordings" Target="/recordings" Default="/mnt/user/camstack" Mode="rw" Description="Recordings and event media. Point this at a roomy array share, not the cache. The paired CAMSTACK_MEDIA_ROOT variable is what actually sends media here — changing one without the other does nothing." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/camstack</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dominevo" Mode="rw" Description="Installed addons, ML models, TLS certificates, logs and the runtime SQLite database. Losing this loses the install." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dominevo</Config>
+  <Config Name="Backups" Target="/backups" Default="/mnt/user/appdata/dominevo-backups" Mode="rw" Description="Backup archives. Seeds here by default (DOMINEVO_BACKUP_ROOT=/backups) so archives live on their own mount instead of filling the /data cache. Point it at a roomy share; repoint the Backups storage location in the UI to override." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/dominevo-backups</Config>
+  <Config Name="Recordings" Target="/recordings" Default="/mnt/user/dominevo" Mode="rw" Description="Recordings and event media. Point this at a roomy array share, not the cache. The paired DOMINEVO_MEDIA_ROOT variable is what actually sends media here — changing one without the other does nothing." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/dominevo</Config>
 
   <!-- Hardware: every accelerator is opt-in. An entry left empty is not passed, and
        Docker refuses to start with a device the host does not have, so fill in only
@@ -71,10 +71,10 @@
        NVIDIA (CUDA): install the Nvidia Driver plugin, add runtime=nvidia (two leading
        dashes) to Extra Parameters, add the variables NVIDIA_VISIBLE_DEVICES=all
        and NVIDIA_DRIVER_CAPABILITIES=all, and set Repository to the NVIDIA image:
-       ghcr.io/camstack/camstack:nvidia-latest (RTX 20 or newer, GTX 16) or
-       ghcr.io/camstack/camstack:nvidia-legacy-latest (GTX 10 / GTX 9).
+       ghcr.io/dominevo/dominevo:nvidia-latest (RTX 20 or newer, GTX 16) or
+       ghcr.io/dominevo/dominevo:nvidia-legacy-latest (GTX 10 / GTX 9).
        Older Intel iGPU (Gen8-Gen11: UHD 6xx, Coffee/Jasper/Ice Lake): set Repository
-       to ghcr.io/camstack/camstack:intel-legacy-latest. -->
+       to ghcr.io/dominevo/dominevo:intel-legacy-latest. -->
   <Config Name="Intel/AMD iGPU" Target="/dev/dri" Default="" Mode="" Description="Optional. Enter /dev/dri to pass the integrated GPU: hardware video decode (VAAPI/QSV) and OpenVINO GPU or ONNX WebGPU inference. Leave empty if the machine has none; software decode costs roughly 60% of a CPU for a handful of 4K HEVC cameras." Type="Device" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Intel NPU / AMD XDNA" Target="/dev/accel" Default="" Mode="" Description="Optional. Enter /dev/accel to pass an Intel NPU (Core Ultra, OpenVINO NPU inference). An AMD XDNA NPU is detected but has no inference runtime yet. Leave empty if the machine has no NPU." Type="Device" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Coral USB (whole USB bus)" Target="/dev/bus/usb" Default="" Mode="rw" Description="Optional. Enter /dev/bus/usb for a Coral USB Edge TPU. Mapped as a path (the whole bus), not a device, because the stick re-enumerates from 1a6e:089a to 18d1:9302 when libedgetpu initialises; the device-cgroup-rule in Extra Parameters admits the new node. The node must also be writable by Dominevo: add the udev rule from the Unraid install guide (Coral USB section)." Type="Path" Display="always" Required="false" Mask="false"></Config>
@@ -82,10 +82,10 @@
   <Config Name="Coral PCIe/M.2 unit 2" Target="/dev/apex_1" Default="" Mode="" Description="Optional. Enter /dev/apex_1 for a second PCIe/M.2 Coral (a dual-TPU card shows as two units). Same host driver as unit 1; each unit is its own inference device in Dominevo." Type="Device" Display="always" Required="false" Mask="false"></Config>
 
   <!-- Settings -->
-  <Config Name="Node role" Target="CAMSTACK_ROLE" Default="hub" Mode="" Description="hub | agent. One image serves both; this selects the role at boot. Leave it as hub here." Type="Variable" Display="always" Required="true" Mask="false">hub</Config>
-  <Config Name="Media root" Target="CAMSTACK_MEDIA_ROOT" Default="/recordings" Mode="" Description="Container path all media is written under. Must match the Recordings path above, or recordings land inside /data and fill the cache." Type="Variable" Display="always" Required="true" Mask="false">/recordings</Config>
-  <Config Name="HTTPS port" Target="CAMSTACK_PORT" Default="" Mode="" Description="Optional. Port the hub serves the admin UI and API on. Blank = 4443. Only meaningful with host networking (or br0): under bridge networking change the published port mapping instead. If you change it, put the new port in every agent&apos;s Hub URL." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
-  <Config Name="Cluster: advertise hostname" Target="CAMSTACK_MOLECULER_USE_HOSTNAME" Default="false" Mode="" Description="Must stay false for a multi-machine cluster so nodes advertise their IP rather than a container hostname no other host can resolve." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
-  <Config Name="Log level" Target="CAMSTACK_LOG_LEVEL" Default="info" Mode="" Description="trace | debug | info | warn | error." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
+  <Config Name="Node role" Target="DOMINEVO_ROLE" Default="hub" Mode="" Description="hub | agent. One image serves both; this selects the role at boot. Leave it as hub here." Type="Variable" Display="always" Required="true" Mask="false">hub</Config>
+  <Config Name="Media root" Target="DOMINEVO_MEDIA_ROOT" Default="/recordings" Mode="" Description="Container path all media is written under. Must match the Recordings path above, or recordings land inside /data and fill the cache." Type="Variable" Display="always" Required="true" Mask="false">/recordings</Config>
+  <Config Name="HTTPS port" Target="DOMINEVO_PORT" Default="" Mode="" Description="Optional. Port the hub serves the admin UI and API on. Blank = 4443. Only meaningful with host networking (or br0): under bridge networking change the published port mapping instead. If you change it, put the new port in every agent&apos;s Hub URL." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Cluster: advertise hostname" Target="DOMINEVO_MOLECULER_USE_HOSTNAME" Default="false" Mode="" Description="Must stay false for a multi-machine cluster so nodes advertise their IP rather than a container hostname no other host can resolve." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Log level" Target="DOMINEVO_LOG_LEVEL" Default="info" Mode="" Description="trace | debug | info | warn | error." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
 
 </Container>

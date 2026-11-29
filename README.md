@@ -8,10 +8,10 @@ Edge TPU.
 
 | Template | What it runs |
 | --- | --- |
-| `templates/camstack.xml` | the **hub** — install this once |
-| `templates/camstack-agent.xml` | an **agent** — add one on any other machine whose hardware you want to put to work |
+| `templates/dominevo.xml` | the **hub** — install this once |
+| `templates/dominevo-agent.xml` | an **agent** — add one on any other machine whose hardware you want to put to work |
 
-Both run the same image; the role is selected by `CAMSTACK_ROLE`.
+Both run the same image; the role is selected by `DOMINEVO_ROLE`.
 
 ## Installing
 
@@ -47,7 +47,7 @@ entries to fill in. The whole setup, in order, is in [Get started](https://docs.
 | --- | --- | --- |
 | Intel/AMD iGPU | `/dev/dri` | in the kernel |
 | Intel NPU / AMD XDNA | `/dev/accel` | in the kernel (XDNA: detected, no inference runtime yet) |
-| Coral USB | `/dev/bus/usb` (a path: the stick re-enumerates) | the udev rule in the [Unraid guide](https://docs.dominevo.app/docs/installation/unraid#coral-usb-the-device-must-be-writable-by-camstack); the `--device-cgroup-rule` is already in Extra Parameters |
+| Coral USB | `/dev/bus/usb` (a path: the stick re-enumerates) | the udev rule in the [Unraid guide](https://docs.dominevo.app/docs/installation/unraid#coral-usb-the-device-must-be-writable-by-dominevo); the `--device-cgroup-rule` is already in Extra Parameters |
 | Coral PCIe/M.2 unit 1, 2 | `/dev/apex_0`, `/dev/apex_1` | the gasket/apex driver (Coral driver plugin); image newer than v1.2.583 |
 | NVIDIA | — (set Repository to `…:nvidia-latest`, or `…:nvidia-legacy-latest` for GTX 10 / 9) | Nvidia Driver plugin, `--runtime=nvidia` in Extra Parameters, variables `NVIDIA_VISIBLE_DEVICES=all` and `NVIDIA_DRIVER_CAPABILITIES=all` |
 | Older Intel iGPU (Gen8-Gen11) | `/dev/dri`, and set Repository to `…:intel-legacy-latest` | in the kernel |
