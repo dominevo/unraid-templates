@@ -36,9 +36,11 @@ contract changes, update both files here in the same piece of work.
 
 ## Accelerators
 
-Every accelerator entry ships **empty**: Docker refuses to start a container that
-declares a device the host does not have, so enter only what this machine has. Full
-guide: [Accelerator passthrough](https://docs.dominevo.app/docs/installation/accelerators).
+Every accelerator device ships as `/dev/null`, a harmless placeholder: replace it only for
+what this machine has, because Docker refuses to start with a device the host does not
+have. Do not blank a device field: Unraid passes the blank on and `docker run` fails with
+`bad format for path:` (or use **Remove** on the row). Coral USB is a path, not a device,
+and stays empty when unused. Full guide: [Accelerator passthrough](https://docs.dominevo.app/docs/installation/accelerators).
 Not sure what this machine has? Run `npx dominevo host-check` in the Unraid terminal
 (read-only, nothing is sent): it lists the accelerators, NVIDIA cards included, and the
 entries to fill in. The whole setup, in order, is in [Get started](https://docs.dominevo.app/docs/get-started).

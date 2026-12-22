@@ -22,7 +22,9 @@
   Do not remove them:
   device-cgroup-rule='c 189:* rmw'
       Coral USB re-enumerates (1a6e:089a → 18d1:9302) when libedgetpu initialises, so the post-init device node is not the one that was passed through. The cgroup rule admits the whole USB char-device major. Pairs with the /dev/bus/usb mapping.
-  pids-limit=8192
+  restart=unless-stopped
+      Dominevo exits on purpose to restart into a new version, on first boot too. Unraid ignores the template's Restart element, so without this flag the container stays stopped.
+  pids-limit 8192 (with a space: Unraid looks for that form, and otherwise adds its own limit first)
       A container cgroup counts THREADS, not processes. This hub was measured refusing 22 clone() calls in 45 minutes against the 2048 Docker/Unraid default — every one of them a thread some subsystem needed and silently did without, surfacing only as media that stopped. The ceiling stays (it is what makes a thread leak visible) and native-metrics reads pids.current/max/events on a heartbeat, so approaching it is now legible instead of fatal.
   sysctl net.ipv6.conf.default.accept_ra_rt_info_max_plen=64
       Matter over Thread. A Thread border router (Aqara hub, HomePod, Nest hub) advertises the route to its mesh prefix in a router advertisement; a container ignores that route unless this is set, so a shared Thread lock or sensor is commissioned and then never answers. Harmless without Thread. Needs IPv6 on the container network (br0 with IPv6 enabled). Docker refuses the interface-named form (net.ipv6.conf.eth0...); the default form is inherited by eth0.
@@ -35,7 +37,6 @@
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Restart>unless-stopped</Restart>
   <Support>https://github.com/dominevo/unraid-templates/issues</Support>
   <Project>https://docs.dominevo.app/docs/installation/unraid</Project>
   <ReadMe>https://github.com/dominevo/unraid-templates#readme</ReadMe>
@@ -45,7 +46,7 @@
   <WebUI>https://[IP]:[PORT:4443]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/dominevo/unraid-templates/main/templates/dominevo.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/dominevo/unraid-templates/main/icon.png</Icon>
-  <ExtraParams>--device-cgroup-rule=&apos;c 189:* rmw&apos; --pids-limit=8192 --sysctl net.ipv6.conf.default.accept_ra_rt_info_max_plen=64</ExtraParams>
+  <ExtraParams>--device-cgroup-rule=&apos;c 189:* rmw&apos; --restart=unless-stopped --pids-limit 8192 --sysctl net.ipv6.conf.default.accept_ra_rt_info_max_plen=64</ExtraParams>
   <PostArgs/>
   <CPUset/>
   <DateInstalled/>
@@ -64,9 +65,10 @@
   <Config Name="Recordings" Target="/recordings" Default="/mnt/user/dominevo" Mode="rw" Description="Recordings and event media. Point this at a roomy array share, not the cache. The paired DOMINEVO_MEDIA_ROOT variable is what actually sends media here — changing one without the other does nothing." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/dominevo</Config>
   <Config Name="Docker socket (ONVIF macvlan mode)" Target="/var/run/docker.sock" Default="" Mode="rw" Description="Optional. Enter /var/run/docker.sock only for the ONVIF export macvlan mode, which starts a proxy container per camera. It gives Dominevo control of Docker on this host. Leave empty otherwise: the ONVIF port mode works without it." Type="Path" Display="advanced" Required="false" Mask="false"></Config>
 
-  <!-- Hardware: every accelerator is opt-in. An entry left empty is not passed, and
-       Docker refuses to start with a device the host does not have, so fill in only
-       what this machine has; the value to enter is in each description. The image
+  <!-- Hardware: every accelerator is opt-in. A device entry ships as /dev/null,
+       a harmless placeholder: Unraid passes a blank device to Docker, which refuses to
+       start. Docker also refuses a device the host does not have, so replace the
+       placeholder only for what this machine has; the value is in each description. The image
        entrypoint makes every passed node openable by Dominevo: no group setting.
        Not sure what this machine has? Run npx dominevo host-check in the Unraid terminal.
        NVIDIA (CUDA): install the Nvidia Driver plugin, add runtime=nvidia (two leading
@@ -76,11 +78,11 @@
        ghcr.io/dominevo/dominevo:nvidia-legacy-latest (GTX 10 / GTX 9).
        Older Intel iGPU (Gen8-Gen11: UHD 6xx, Coffee/Jasper/Ice Lake): set Repository
        to ghcr.io/dominevo/dominevo:intel-legacy-latest. -->
-  <Config Name="Intel/AMD iGPU" Target="/dev/dri" Default="" Mode="" Description="Optional. Enter /dev/dri to pass the integrated GPU: hardware video decode (VAAPI/QSV) and OpenVINO GPU or ONNX WebGPU inference. Leave empty if the machine has none; software decode costs roughly 60% of a CPU for a handful of 4K HEVC cameras." Type="Device" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Intel NPU / AMD XDNA" Target="/dev/accel" Default="" Mode="" Description="Optional. Enter /dev/accel to pass an Intel NPU (Core Ultra, OpenVINO NPU inference). An AMD XDNA NPU is detected but has no inference runtime yet. Leave empty if the machine has no NPU." Type="Device" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Intel/AMD iGPU" Target="/dev/dri" Default="/dev/null" Mode="" Description="Optional. Replace /dev/null with /dev/dri to pass the integrated GPU: hardware video decode (VAAPI/QSV) and OpenVINO GPU or ONNX WebGPU inference. Leave /dev/null if the machine has none; software decode costs roughly 60% of a CPU for a handful of 4K HEVC cameras. Do not blank this field: Unraid passes a blank device to Docker, which then refuses to start." Type="Device" Display="always" Required="false" Mask="false">/dev/null</Config>
+  <Config Name="Intel NPU / AMD XDNA" Target="/dev/accel" Default="/dev/null" Mode="" Description="Optional. Replace /dev/null with /dev/accel to pass an Intel NPU (Core Ultra, OpenVINO NPU inference). An AMD XDNA NPU is detected but has no inference runtime yet. Leave /dev/null if the machine has no NPU. Do not blank this field: Unraid passes a blank device to Docker, which then refuses to start." Type="Device" Display="always" Required="false" Mask="false">/dev/null</Config>
   <Config Name="Coral USB (whole USB bus)" Target="/dev/bus/usb" Default="" Mode="rw" Description="Optional. Enter /dev/bus/usb for a Coral USB Edge TPU. Mapped as a path (the whole bus), not a device, because the stick re-enumerates from 1a6e:089a to 18d1:9302 when libedgetpu initialises; the device-cgroup-rule in Extra Parameters admits the new node. The node must also be writable by Dominevo: add the udev rule from the Unraid install guide (Coral USB section)." Type="Path" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Coral PCIe/M.2 unit 1" Target="/dev/apex_0" Default="" Mode="" Description="Optional. Enter /dev/apex_0 for a PCIe or M.2 Coral Edge TPU. Needs the gasket/apex driver on the Unraid host (the Coral driver plugin in Community Applications); ls -l /dev/apex_* on the host must list it. Requires an image newer than v1.2.583." Type="Device" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Coral PCIe/M.2 unit 2" Target="/dev/apex_1" Default="" Mode="" Description="Optional. Enter /dev/apex_1 for a second PCIe/M.2 Coral (a dual-TPU card shows as two units). Same host driver as unit 1; each unit is its own inference device in Dominevo." Type="Device" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Coral PCIe/M.2 unit 1" Target="/dev/apex_0" Default="/dev/null" Mode="" Description="Optional. Replace /dev/null with /dev/apex_0 for a PCIe or M.2 Coral Edge TPU. Needs the gasket/apex driver on the Unraid host (the Coral driver plugin in Community Applications); ls -l /dev/apex_* on the host must list it. Requires an image newer than v1.2.583. Do not blank this field: Unraid passes a blank device to Docker, which then refuses to start." Type="Device" Display="always" Required="false" Mask="false">/dev/null</Config>
+  <Config Name="Coral PCIe/M.2 unit 2" Target="/dev/apex_1" Default="/dev/null" Mode="" Description="Optional. Replace /dev/null with /dev/apex_1 for a second PCIe/M.2 Coral (a dual-TPU card shows as two units). Same host driver as unit 1; each unit is its own inference device in Dominevo. Do not blank this field: Unraid passes a blank device to Docker, which then refuses to start." Type="Device" Display="always" Required="false" Mask="false">/dev/null</Config>
 
   <!-- Settings -->
   <Config Name="Node role" Target="DOMINEVO_ROLE" Default="hub" Mode="" Description="hub | agent. One image serves both; this selects the role at boot. Leave it as hub here." Type="Variable" Display="always" Required="true" Mask="false">hub</Config>
